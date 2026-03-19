@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>John the Ripper — GUI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ── Header ── -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo-icon">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 2L4 8v8c0 7 5 13.4 12 14.9C23 28.4 28 22 28 16V8L16 2z" fill="#0f1f40" stroke="#3a8aff" stroke-width="1.5"/>
+          <path d="M10 16.5l3.5 3.5 8-8" stroke="#3a8aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>John the Ripper <span class="subtitle">GUI Frontend</span></h1>
+        <p class="tagline">Password hash cracking · Brute force · Dictionary · Incremental</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div id="johnStatus" class="status-badge status-checking">
+        <span class="dot"></span> Checking…
+      </div>
+    </div>
+  </header>
+
+  <div class="main-grid">
+
+    <!-- ── LEFT PANEL ── -->
+    <div class="left-panel">
+
+      <!-- Hash Input -->
+      <section class="card">
+        <div class="card-title">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h12v2H2V2zm0 4h8v2H2V6zm0 4h10v2H2v-2z"/></svg>
+          Target Hashes
+        </div>
+        <textarea id="hashInput" spellcheck="false" placeholder="Paste hashes here — one per line&#10;&#10;Format examples:&#10;  admin:5f4dcc3b5aa765d61d8327deb882cf99&#10;  root:$2y$10$abc...&#10;  5f4dcc3b5aa765d61d8327deb882cf99"></textarea>
+        <div class="row-flex" style="margin-top:8px;gap:8px;">
+          <button class="btn btn-sm" onclick="loadSampleHashes()">Load samples</button>
+          <button class="btn btn-sm" onclick="clearHashes()">Clear</button>
+          <span class="hash-count" id="hashCount">0 hashes</span>
+        </div>
+      </section>
+
+      <!-- Hash Format -->
+      <section class="card">
+        <div class="card-title">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm0 2a5 5 0 110 10A5 5 0 018 3z"/></svg>
+          Hash Format
+        </div>
+        <div class="format-grid">
+          <button class="fmt-btn active" data-fmt="raw-md5">MD5</button>
+          <button class="fmt-btn" data-fmt="raw-sha1">SHA-1</button>
+          <button class="fmt-btn" data-fmt="raw-sha256">SHA-256</button>
+          <button class="fmt-btn" data-fmt="raw-sha512">SHA-512</button>
+          <button class="fmt-btn" data-fmt="bcrypt">bcrypt</button>
+          <button class="fmt-btn" data-fmt="nt">NTLM</button>
+          <button class="fmt-btn" data-fmt="lm">LM</button>
+          <button class="fmt-btn" data-fmt="auto">Auto detect</button>
+        </div>
+      </section>
+
+      <!-- Attack Mode -->
+      <section class="card">
+        <div class="card-title">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2l10 6-10 6V2z"/></svg>
+          Attack Mode
+        </div>
+        <div class="mode-tabs">
+          <button class="mode-tab active" data-mode="wordlist">Wordlist</button>
+          <button class="mode-tab" data-mode="brute">Brute Force</button>
+          <button class="mode-tab" data-mode="incremental">Incremental</button>
+        </div>
+
+        <!-- Wordlist options -->
+        <div id="opt-wordlist" class="mode-opts show">
+          <label class="field-label">Wordlist path</label>
+          <input type="text" id="wordlistPath" class="text-input" value="/usr/share/wordlists/rockyou.txt"
+                 placeholder="/path/to/wordlist.txt" />
+          <div class="hint">Common: rockyou.txt · darkweb2017.txt · probable-v2.txt</div>
+          <label class="field-label" style="margin-top:10px;">Mangling rules</label>
+          <select id="rulesSelect" class="select-input">
+            <option value="none">No rules (plain wordlist)</option>
+            <option value="Single">Single crack</option>
+            <option value="Wordlist" selected>Wordlist (default)</option>
+            <option value="Extra">Extra (thorough)</option>
+            <option value="Jumbo">Jumbo (all rules)</option>
+          </select>
+        </div>
+
+        <!-- Brute force options -->
+        <div id="opt-brute" class="mode-opts">
+          <label class="field-label">Character sets</label>
+          <div class="charset-grid">
+            <label class="cs-opt"><input type="checkbox" name="charset" value="lower" checked> a–z</label>
+            <label class="cs-opt"><input type="checkbox" name="charset" value="upper"> A–Z</label>
+            <label class="cs-opt"><input type="checkbox" name="charset" value="digit" checked> 0–9</label>
+            <label class="cs-opt"><input type="checkbox" name="charset" value="symbol"> !@#$</label>
+          </div>
+          <div class="row-flex" style="gap:10px;margin-top:10px;">
+            <div style="flex:1;">
+              <label class="field-label">Min length</label>
+              <input type="number" id="minLen" class="text-input" value="4" min="1" max="16" />
+            </div>
+            <div style="flex:1;">
+              <label class="field-label">Max length</label>
+              <input type="number" id="maxLen" class="text-input" value="8" min="1" max="16" />
+            </div>
+          </div>
+          <label class="field-label" style="margin-top:10px;">Custom mask <span class="hint-inline">(optional — overrides above)</span></label>
+          <input type="text" id="maskInput" class="text-input" placeholder="e.g.  ?u?l?l?l?d?d?d" />
+          <div class="hint">Tokens: ?l lowercase · ?u upper · ?d digit · ?s symbol · ?a all</div>
+        </div>
+
+        <!-- Incremental options -->
+        <div id="opt-incremental" class="mode-opts">
+          <div class="info-box">
+            Incremental mode exhaustively tries all character combinations using John's
+            built-in Markov chains and frequency tables — no wordlist needed.
+            This is the most thorough (and slowest) mode.
+          </div>
+          <label class="field-label" style="margin-top:10px;">Incremental mode set</label>
+          <select id="incrementalSet" class="select-input">
+            <option value="All">All (full charset)</option>
+            <option value="Alpha">Alpha (a-z)</option>
+            <option value="Digits">Digits (0-9)</option>
+            <option value="Alnum">Alnum (a-z + 0-9)</option>
+            <option value="LanMan">LanMan</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Action Buttons -->
+      <div class="action-row">
+        <button class="btn btn-start" id="btnStart" onclick="startCrack()">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2l10 6-10 6V2z"/></svg>
+          Start Crack
+        </button>
+        <button class="btn btn-stop" id="btnStop" onclick="stopCrack()" disabled>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10"/></svg>
+          Stop
+        </button>
+        <button class="btn btn-show" onclick="showPot()">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a6 6 0 100 12A6 6 0 008 2zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg>
+          Show Pot
+        </button>
+      </div>
+
+    </div><!-- /left-panel -->
+
+    <!-- ── RIGHT PANEL ── -->
+    <div class="right-panel">
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-val" id="statSpeed">0</div>
+          <div class="stat-label">c/s speed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statCracked">0</div>
+          <div class="stat-label">cracked</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statTotal">0</div>
+          <div class="stat-label">total hashes</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statETA">--</div>
+          <div class="stat-label">session status</div>
+        </div>
+      </div>
+
+      <!-- Terminal -->
+      <section class="terminal-card">
+        <div class="terminal-topbar">
+          <div class="terminal-dots">
+            <span class="tdot red"></span>
+            <span class="tdot yellow"></span>
+            <span class="tdot green"></span>
+          </div>
+          <span class="terminal-title">john — output</span>
+          <button class="btn-icon" onclick="clearTerminal()" title="Clear terminal">✕</button>
+        </div>
+        <div class="terminal" id="terminal">
+          <div class="t-line t-info">John the Ripper GUI · ready.</div>
+          <div class="t-line t-info">Configure target hashes and attack mode, then click ▶ Start Crack.</div>
+        </div>
+      </section>
+
+      <!-- Results -->
+      <section class="card" id="resultsCard" style="display:none;">
+        <div class="card-title" style="justify-content:space-between;">
+          <span>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h12v2H2V2zm0 4h8v2H2V6zm0 4h10v2H2v-2z"/></svg>
+            Cracked Passwords
+          </span>
+          <button class="btn btn-sm btn-export" onclick="exportCSV()">↓ Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Username</th>
+                <th>Hash (truncated)</th>
+                <th>Password</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div><!-- /right-panel -->
+  </div><!-- /main-grid -->
+
+</div><!-- /app -->
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
